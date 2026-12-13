@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>RYAN 3.0 EP01 Anti-Gravity Whiteboard Engine</title>
+<style>
+  :root {
+    --blue: #2563EB;
+    --blue-bright: #3B82F6;
+    --blue-soft: #DBEAFE;
+    --blue-pale: #EFF6FF;
+    --red: #EF4444;
+    --red-soft: #FEE2E2;
+    --green: #10B981;
+    --bg: #F7F9FC;
+    --dot: #CFD8E3;
+    --ink: #18181B;
+    --muted: #64748B;
+    --card-border: #27272A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    background-color: var(--bg);
+    background-image: radial-gradient(var(--dot) 2px, transparent 2px);
+    background-size: 32px 32px;
+    background-position: 16px 16px;
+    overflow: hidden;
+  }
+
+  #hud-code {
+    position: absolute;
+    left: 64px;
+    top: 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #475569;
+    z-index: 40;
+  }
+  #hud-code .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.55);
+  }
+  #hud-brand {
+    position: absolute;
+    right: 64px;
+    top: 32px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #94A3B8;
+    z-index: 40;
+  }
+  #scene-layer { position: absolute; inset: 0; z-index: 10; }
+
+  /* 通用白板舞台安全框（右侧留宽、左下角预留圆头像区） */
+  .broll-wrap {
+    position: absolute;
+    left: 110px;
+    right: 110px;
+    top: 92px;
+    bottom: 138px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .broll-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 24px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 18px;
+    border: 2px solid rgba(37, 99, 235, 0.25);
+  }
+  .broll-h1 {
+    font-size: 56px;
+    font-weight: 900;
+    color: var(--ink);
+    margin-bottom: 34px;
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .broll-h1 .hl-bar {
+    background: linear-gradient(transparent 58%, #BFDBFE 58%);
+    padding: 0 8px;
+  }
+  .broll-h1 .hl-red {
+    background: linear-gradient(transparent 58%, #FECACA 58%);
+    padding: 0 8px;
+  }
+
+  /* A-roll 全幅卡片（严格匹配 1376x768 比例 1.792，零切头切脚） */
+  .aroll-card {
+    position: absolute;
+    left: 190px;
+    top: 82px;
+    width: 1540px;
+    height: 860px;
+    border-radius: 28px;
+    border: 3px solid var(--card-border);
+    box-shadow: 0 22px 54px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+    background: #FFFDF8;
+    transform-origin: center center;
+  }
+  .aroll-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #FFFDF8;
+    display: block;
+    transform-origin: center center;
+  }
+  .aroll-overlay-title {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translate(-50%, 0);
+    text-align: center;
+    width: 90%;
+    z-index: 20;
+  }
+  .aroll-pill {
+    display: inline-block;
+    padding: 9px 26px;
+    border-radius: 999px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.42);
+    margin-bottom: 10px;
+  }
+  .aroll-big {
+    font-size: 68px;
+    font-weight: 900;
+    color: #FFFFFF;
+    letter-spacing: 3px;
+    text-shadow:
+      0 4px 0 #18181B, 0 -3px 0 #18181B,
+      3px 0 0 #18181B, -3px 0 0 #18181B,
+      3px 3px 0 #18181B, -3px 3px 0 #18181B,
+      0 14px 32px rgba(15, 23, 42, 0.48);
+  }
+  .aroll-big .accent { color: #60A5FA; }
+  .qa-bubble {
+    position: absolute;
+    left: 50%;
+    top: 32px;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 14px 34px;
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--ink);
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
+    white-space: nowrap;
+    z-index: 20;
+  }
+  .qa-bubble .hl { color: var(--blue); }
+
+  /* S001 案例瀑布墙（单格严格匹配 1.792 比例） */
+  .wall-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 506px);
+    grid-template-rows: repeat(2, 282px);
+    gap: 24px;
+  }
+  .wall-tile {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 3px solid #E2E8F0;
+    box-shadow: 0 16px 34px rgba(15, 23, 42, 0.10);
+    background: #FFFDF8;
+  }
+  .wall-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .wall-center-badge {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 4px solid var(--blue);
+    border-radius: 28px;
+    padding: 28px 56px;
+    text-align: center;
+    box-shadow: 0 28px 64px rgba(37, 99, 235, 0.28);
+    z-index: 25;
+  }
+  .wall-center-badge .t1 { font-size: 64px; font-weight: 900; color: var(--ink); letter-spacing: 2px; }
+  .wall-center-badge .t1 span { color: var(--blue); }
+  .wall-center-badge .t2 { font-size: 26px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+
+  /* 章节行走过场 */
+  .chapter-stage { position: absolute; inset: 0; }
+  .chapter-header {
+    position: absolute;
+    left: 200px;
+    top: 400px;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .chapter-num {
+    width: 118px;
+    height: 118px;
+    border-radius: 28px;
+    background: var(--blue);
+    color: #fff;
+    font-family: "Consolas", monospace;
+    font-size: 56px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 16px 36px rgba(37, 99, 235, 0.35);
+  }
+  .chapter-title { font-size: 74px; font-weight: 900; color: var(--ink); letter-spacing: 2px; }
+  .chapter-sub { font-size: 27px; font-weight: 600; color: var(--muted); margin-top: 8px; }
+  .walk-sprite {
+    position: absolute;
+    width: 340px;
+    height: 425px;
+    object-fit: contain;
+    filter: drop-shadow(0 16px 16px rgba(15, 23, 42, 0.10));
+  }
+  .cube-prop {
+    position: absolute;
+    width: 108px;
+    height: 108px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+    border: 4px solid #1E293B;
+    box-shadow: 0 18px 40px rgba(37, 99, 235, 0.40), inset 0 4px 10px rgba(255, 255, 255, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cube-prop::after {
+    content: "";
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  /* 对比卡片 */
+  .stat-row { display: flex; align-items: center; gap: 40px; justify-content: center; width: 100%; }
+  .stat-card {
+    width: 560px;
+    padding: 42px 42px;
+    border-radius: 28px;
+    background: #FFFFFF;
+    border: 3px solid #E2E8F0;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.08);
+    text-align: left;
+  }
+  .stat-card.highlight { border-color: var(--blue); box-shadow: 0 24px 56px rgba(37, 99, 235, 0.18); }
+  .stat-card.danger { border-color: var(--red); background: #FFFDFD; }
+  .stat-tag {
+    display: inline-block;
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-size: 22px;
+    font-weight: 800;
+    background: #F1F5F9;
+    color: #64748B;
+    margin-bottom: 20px;
+  }
+  .stat-card.highlight .stat-tag { background: var(--blue); color: #fff; }
+  .stat-card.danger .stat-tag { background: var(--red-soft); color: var(--red); }
+  .stat-val { font-size: 72px; font-weight: 900; line-height: 1.1; color: #334155; margin-bottom: 16px; }
+  .stat-card.highlight .stat-val { color: var(--blue); }
+  .stat-card.danger .stat-val { color: var(--red); }
+  .stat-desc { font-size: 25px; color: var(--muted); font-weight: 600; line-height: 1.45; }
+  .arrow-mid {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 14px 32px rgba(37, 99, 235, 0.32);
+    flex-shrink: 0;
+  }
+
+  /* 通用网格卡片 */
+  .cards-row { display: flex; gap: 30px; justify-content: center; width: 100%; }
+  .step-card {
+    flex: 1;
+    max-width: 440px;
+    padding: 36px 32px;
+    border-radius: 26px;
+    background: #FFFFFF;
+    border: 3px solid #E2E8F0;
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.07);
+  }
+  .step-card.active { border-color: var(--blue); box-shadow: 0 22px 48px rgba(37, 99, 235, 0.18); }
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    height: 58px;
+    padding: 0 18px;
+    border-radius: 16px;
+    background: var(--blue-pale);
+    color: var(--blue);
+    font-family: "Consolas", monospace;
+    font-size: 28px;
+    font-weight: 900;
+    margin-bottom: 20px;
+  }
+  .step-card.active .step-badge { background: var(--blue); color: #fff; }
+  .step-title { font-size: 32px; font-weight: 900; margin-bottom: 12px; color: var(--ink); }
+  .step-desc { font-size: 22px; color: var(--muted); line-height: 1.5; font-weight: 600; }
+
+  /* 开源大礼包舞台 */
+  .gift-stage { display: flex; align-items: center; gap: 60px; justify-content: center; width: 100%; }
+  .gift-folder {
+    width: 760px;
+    padding: 42px;
+    border-radius: 30px;
+    background: #FFFFFF;
+    border: 3px solid var(--blue);
+    box-shadow: 0 26px 60px rgba(37, 99, 235, 0.16);
+  }
+  .gift-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    border-radius: 18px;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    margin-top: 18px;
+  }
+  .gift-item.on { background: var(--blue-pale); border-color: var(--blue); }
+  .gift-dot {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; flex-shrink: 0;
+  }
+  .gift-char {
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: #FFFDF8;
+    border: 4px solid var(--card-border);
+    box-shadow: 0 24px 54px rgba(15, 23, 42, 0.14);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .gift-char img { width: 390px; height: 390px; object-fit: contain; margin-bottom: -10px; }
+
+  /* 真人3锚点拆解 */
+  .anchor-layout { display: flex; gap: 44px; align-items: center; width: 100%; justify-content: center; }
+  .real-frame {
+    position: relative;
+    width: 880px;
+    height: 495px;
+    border-radius: 26px;
+    border: 3px solid var(--card-border);
+    overflow: hidden;
+    background: #0F172A;
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.16);
+    flex-shrink: 0;
+  }
+  .real-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .anchor-box {
+    position: absolute;
+    border: 4px dashed #3B82F6;
+    border-radius: 18px;
+    background: rgba(37, 99, 235, 0.12);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75);
+  }
+  .anchor-tag-num {
+    position: absolute;
+    left: -14px; top: -16px;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--blue); color: #fff; font-weight: 900; font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .anchor-list { display: flex; flex-direction: column; gap: 22px; width: 560px; }
+  .anchor-item {
+    padding: 24px 28px;
+    border-radius: 20px;
+    background: #fff;
+    border: 3px solid #E2E8F0;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+  }
+  .anchor-item.on { border-color: var(--blue); background: #F8FBFF; }
+  .anchor-item .at { font-size: 28px; font-weight: 900; color: var(--ink); margin-bottom: 6px; }
+  .anchor-item .ad { font-size: 21px; color: var(--muted); font-weight: 600; }
+
+  /* 6 流派矩阵（单卡 502x280 严格匹配 1376x768 比例 1.792，零裁切） */
+  .six-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 502px);
+    grid-template-rows: repeat(2, 280px);
+    gap: 22px;
+  }
+  .six-card {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #FFFDF8;
+    border: 3px solid #CBD5E1;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.09);
+  }
+  .six-card.picked { border: 5px solid var(--blue); box-shadow: 0 20px 44px rgba(37, 99, 235, 0.25); }
+  .six-card img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .six-label {
+    position: absolute;
+    left: 10px; top: 10px;
+    padding: 5px 14px;
+    border-radius: 10px;
+    background: rgba(24, 24, 27, 0.86);
+    color: #fff;
+    font-size: 19px;
+    font-weight: 800;
+  }
+  .six-card.picked .six-label { background: var(--blue); }
+
+  /* 代码块窗口 */
+  .code-win {
+    background: #0F172A;
+    color: #E2E8F0;
+    border-radius: 22px;
+    padding: 26px 30px;
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 21px;
+    line-height: 1.65;
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.22);
+    border: 2px solid #334155;
+    width: 760px;
+  }
+  .code-dots { display: flex; gap: 10px; margin-bottom: 18px; }
+  .code-dots span { width: 13px; height: 13px; border-radius: 50%; background: #475569; }
+  .code-dots span:nth-child(1) { background: #EF4444; }
+  .code-dots span:nth-child(2) { background: #F59E0B; }
+  .code-dots span:nth-child(3) { background: #10B981; }
+  .code-line { padding: 2px 10px; border-radius: 6px; white-space: pre; }
+  .code-line.hl { background: rgba(37, 99, 235, 0.38); color: #FFFFFF; border-left: 4px solid #60A5FA; }
+
+  /* 表格滚动 UI（视觉编排表展示） */
+  .plan-table-wrap {
+    width: 1480px;
+    background: #FFFFFF;
+    border-radius: 24px;
+    border: 3px solid #CBD5E1;
+    box-shadow: 0 22px 50px rgba(15, 23, 42, 0.10);
+    overflow: hidden;
+  }
+  .plan-row {
+    display: grid;
+    grid-template-columns: 120px 170px 180px 560px 1fr;
+    padding: 18px 28px;
+    border-bottom: 1px solid #E2E8F0;
+    font-size: 22px;
+    align-items: center;
+  }
+  .plan-row.head { background: #F1F5F9; font-weight: 900; color: #334155; }
+  .plan-row.active { background: #EFF6FF; border-left: 8px solid var(--blue); font-weight: 800; color: var(--ink); }
+
+  /* 左下角常驻声波圆头像 */
+  #pip-container {
+    position: absolute;
+    left: 56px;
+    bottom: 96px;
+    width: 230px;
+    height: 210px;
+    z-index: 35;
+    pointer-events: none;
+    display: none;
+  }
+  .pip-ring {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 168px;
+    height: 168px;
+    border-radius: 50%;
+    background: #FFFDF8;
+    border: 5px solid #27272A;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+    overflow: hidden;
+  }
+  .pip-ring img {
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 160px;
+    height: 160px;
+    transform: translateX(-50%);
+    object-fit: contain;
+  }
+  #pip-waves {
+    position: absolute;
+    left: 142px;
+    bottom: 38px;
+    width: 92px;
+    height: 136px;
+    overflow: visible;
+  }
+
+  /* 底部胶囊字幕 */
+  #subtitle-wrap {
+    position: absolute;
+    left: 0; right: 0; bottom: 26px;
+    display: flex;
+    justify-content: center;
+    z-index: 50;
+  }
+  #subtitle-pill {
+    background: rgba(24, 24, 27, 0.94);
+    color: #FFFFFF;
+    font-size: 32px;
+    font-weight: 800;
+    padding: 12px 34px;
+    border-radius: 16px;
+    letter-spacing: 0.8px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22);
+    max-width: 1600px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* 透明棋盘格底 */
+  .checker {
+    background-color: #E2E8F0;
+    background-image:
+      linear-gradient(45deg, #F8FAFC 25%, transparent 25%),
+      linear-gradient(-45deg, #F8FAFC 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #F8FAFC 75%),
+      linear-gradient(-45deg, transparent 75%, #F8FAFC 75%);
+    background-size: 28px 28px;
+    background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hud-code">
+    <span class="dot"></span>
+    <span id="code-text">RYAN · S001</span>
+  </div>
+  <div id="hud-brand">RYAN · 硅基补全计划｜EP01</div>
+
+  <div id="scene-layer"></div>
+
+  <div id="pip-container">
+    <div class="pip-ring"><img id="pip-img" src="" alt="Ryan PiP" /></div>
+    <svg id="pip-waves" viewBox="0 0 100 140">
+      <line id="wave-0" x1="12" y1="24" x2="48" y2="6"  stroke="#2563EB" stroke-width="10" stroke-linecap="round"/>
+      <line id="wave-1" x1="22" y1="54" x2="72" y2="44" stroke="#2563EB" stroke-width="10" stroke-linecap="round"/>
+      <line id="wave-2" x1="24" y1="84" x2="70" y2="88" stroke="#2563EB" stroke-width="10" stroke-linecap="round"/>
+      <line id="wave-3" x1="16" y1="112" x2="52" y2="128" stroke="#2563EB" stroke-width="10" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <div id="subtitle-wrap">
+    <div id="subtitle-pill"></div>
+  </div>
+</div>
+
+<script>
+function spring(p, stiffness = 9.5, damping = 6.2) {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  return 1 - Math.exp(-damping * p) * Math.cos(stiffness * p);
+}
+function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+function easeOutCubic(x) { const t = clamp01(x); return 1 - Math.pow(1 - t, 3); }
+
+let STORYBOARD = null;
+let CURRENT_SCENE_ID = null;
+
+window.initStoryboard = function(data) { STORYBOARD = data; };
+
+function getRms(t) {
+  const env = STORYBOARD && STORYBOARD.envelope;
+  if (!env || !env.length) return 0.5;
+  const idx = Math.floor(t * (STORYBOARD.fps || 30));
+  return env[Math.min(env.length - 1, Math.max(0, idx))] || 0;
+}
+
+function updatePip(scene, lt, t) {
+  const box = document.getElementById("pip-container");
+  if (!scene.pip) { box.style.display = "none"; return; }
+  box.style.display = "block";
+
+  const rms = getRms(t);
+  const enter = spring(clamp01(lt / 0.40));
+  const bob = Math.sin(t * 7.2) * (1.8 + rms * 3.2);
+  box.style.transform = `translateY(${(1 - enter) * 65 + bob}px) scale(${0.70 + 0.30 * enter})`;
+  box.style.opacity = clamp01(lt / 0.16);
+
+  let mood = scene.pip.mood || "talk";
+  if (scene.pip.switchAt && lt >= scene.pip.switchAt) mood = scene.pip.moodAfter || "talk";
+  const file = (mood === "talk") ? ((rms >= 0.13) ? "talk_open.png" : "talk_closed.png") : `${mood}.png`;
+  const img = document.getElementById("pip-img");
+  const src = `${STORYBOARD.assetsBase}/pip_avatars/${file}`;
+  if (img.getAttribute("data-src") !== src) { img.src = src; img.setAttribute("data-src", src); }
+
+  const ws = [
+    { id: "wave-0", x1: 12, y1: 24, dx: 38, dy: -18, ph: 0.0 },
+    { id: "wave-1", x1: 22, y1: 54, dx: 54, dy: -10, ph: 1.3 },
+    { id: "wave-2", x1: 24, y1: 84, dx: 50, dy: 6,   ph: 2.4 },
+    { id: "wave-3", x1: 16, y1: 112, dx: 38, dy: 16, ph: 3.6 },
+  ];
+  ws.forEach((w) => {
+    const el = document.getElementById(w.id);
+    const mod = 0.72 + 0.28 * Math.abs(Math.sin(t * 14.0 + w.ph));
+    const amp = 0.20 + 0.90 * Math.min(1.0, rms * 1.35) * mod;
+    el.setAttribute("x2", (w.x1 + w.dx * amp).toFixed(1));
+    el.setAttribute("y2", (w.y1 + w.dy * amp).toFixed(1));
+    el.setAttribute("opacity", (0.22 + 0.78 * Math.min(1.0, rms * 1.6)).toFixed(2));
+  });
+}
+
+function mountSceneDom(sc) {
+  const layer = document.getElementById("scene-layer");
+  layer.innerHTML = "";
+  const B = STORYBOARD.assetsBase;
+
+  if (sc.type === "showcase_wall") {
+    const imgs = [
+      "ep01_refs/style_A1_solid_dot_eyes.jpg",
+      "ep01_refs/style_B_warm_expressive_eyes.jpg",
+      "ep01_refs/style_C_sleek_geek_illustration.jpg",
+      "ep01_refs/style_D_bold_vinyl_sticker.jpg",
+      "ep01_refs/style_E_3d_matte_vinyl_toy.jpg",
+      "ep01_refs/style_F_editorial_ink_spotblue.jpg"
+    ];
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="wall-grid" id="wall-grid">
+          ${imgs.map((p, i) => `<div class="wall-tile" id="wt-${i}"><img src="${B}/${p}"/></div>`).join("")}
+        </div>
+        <div class="wall-center-badge" id="wall-badge">
+          <div class="t1">${sc.centerTitle}</div>
+          <div class="t2">${sc.centerSub}</div>
+        </div>
+      </div>`;
+  } else if (sc.type === "aroll_card") {
+    layer.innerHTML = `
+      <div class="aroll-card" id="aroll-card">
+        <img id="aroll-img" src="${B}/${sc.image}" />
+        ${sc.pill ? `<div class="aroll-overlay-title" id="aroll-overlay"><div class="aroll-pill">${sc.pill}</div><div class="aroll-big">${sc.bigTitle}</div></div>` : ""}
+        ${sc.qaBubble ? `<div class="qa-bubble" id="qa-bubble">${sc.qaBubble}</div>` : ""}
+        ${sc.outroHearts ? `
+          <svg id="outro-icons" viewBox="0 0 1540 860" style="position:absolute;inset:0;pointer-events:none;">
+            <g id="ic-heart" transform="translate(220, 280)">
+              <circle cx="0" cy="0" r="72" fill="#FFF1F2" stroke="#18181B" stroke-width="5"/>
+              <path d="M0 32 C-42 2 -48 -32 -20 -38 C-6 -40 0 -24 0 -18 C0 -24 6 -40 20 -38 C48 -32 42 2 0 32 Z" fill="#EF4444" stroke="#18181B" stroke-width="4"/>
+            </g>
+            <g id="ic-star" transform="translate(1320, 260)">
+              <circle cx="0" cy="0" r="72" fill="#EFF6FF" stroke="#18181B" stroke-width="5"/>
+              <polygon points="0,-42 12,-14 42,-12 19,8 26,38 0,21 -26,38 -19,8 -42,-12 -12,-14" fill="#2563EB" stroke="#18181B" stroke-width="4" stroke-linejoin="round"/>
+            </g>
+          </svg>` : ""}
+      </div>`;
+  } else if (sc.type === "chapter_walk") {
+    layer.innerHTML = `
+      <div class="chapter-stage">
+        <div class="chapter-header" id="ch-header">
+          <div class="chapter-num">${sc.num}</div>
+          <div><div class="chapter-title">${sc.title}</div><div class="chapter-sub">${sc.sub}</div></div>
+        </div>
+        <div class="cube-prop" id="cube-prop"></div>
+        <img class="walk-sprite" id="walk-sprite" src="${B}/walk_cycle/walk_01.png" />
+      </div>`;
+  } else if (sc.type === "compare_jump") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker" id="cj-k">${sc.kicker}</div>
+        <div class="broll-h1" id="cj-h">${sc.heading}</div>
+        <div class="stat-row">
+          <div class="stat-card ${sc.leftDanger ? 'danger' : ''}" id="cj-l">
+            <div class="stat-tag">${sc.left.tag}</div>
+            <div class="stat-val">${sc.left.val}</div>
+            <div class="stat-desc">${sc.left.desc}</div>
+          </div>
+          <div class="arrow-mid" id="cj-a" style="${sc.arrowRed ? 'background:#EF4444;' : ''}">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </div>
+          <div class="stat-card ${sc.rightDanger ? 'danger' : 'highlight'}" id="cj-r">
+            <div class="stat-tag">${sc.right.tag}</div>
+            <div class="stat-val" id="cj-rv">${sc.right.val}</div>
+            <div class="stat-desc">${sc.right.desc}</div>
+          </div>
+        </div>
+      </div>`;
+  } else if (sc.type === "cards_grid") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker" id="cg-k">${sc.kicker}</div>
+        <div class="broll-h1" id="cg-h">${sc.heading}</div>
+        <div class="cards-row">
+          ${sc.cards.map((c, i) => `
+            <div class="step-card" id="cg-c-${i}">
+              <div class="step-badge">${c.num}</div>
+              <div class="step-title">${c.title}</div>
+              <div class="step-desc">${c.desc}</div>
+            </div>`).join("")}
+        </div>
+        ${sc.arcLabel ? `
+          <svg width="1280" height="80" viewBox="0 0 1280 80" style="margin-top:24px;overflow:visible;">
+            <path id="cg-arc" d="M 100 16 Q 640 78 1130 22" fill="none" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-dasharray="1080" stroke-dashoffset="1080"/>
+            <g id="cg-done" opacity="0">
+              <rect x="1144" y="0" width="176" height="50" rx="14" fill="#2563EB"/>
+              <text x="1232" y="33" text-anchor="middle" fill="#fff" font-size="24" font-weight="800">${sc.arcLabel}</text>
+            </g>
+          </svg>` : ""}
+      </div>`;
+  } else if (sc.type === "opensource_pack") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker">${sc.kicker}</div>
+        <div class="broll-h1">${sc.heading}</div>
+        <div class="gift-stage">
+          <div class="gift-folder" id="gf-box">
+            <div style="font-size:32px;font-weight:900;color:#18181B;display:flex;align-items:center;gap:14px;">
+              <span style="background:#2563EB;color:#fff;padding:6px 16px;border-radius:10px;font-size:22px;">FREE</span>
+              ${sc.packTitle}
+            </div>
+            ${sc.items.map((it, i) => `
+              <div class="gift-item" id="gi-${i}">
+                <div class="gift-dot">${i + 1}</div>
+                <div>
+                  <div style="font-size:26px;font-weight:900;color:#18181B;">${it.t}</div>
+                  <div style="font-size:20px;color:#64748B;font-weight:600;margin-top:3px;">${it.d}</div>
+                </div>
+              </div>`).join("")}
+          </div>
+          <div class="gift-char" id="gf-char">
+            <img src="${B}/pip_avatars/${sc.avatar || 'thumbs_up.png'}" />
+          </div>
+        </div>
+      </div>`;
+  } else if (sc.type === "boost_banner") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker" id="bb-k">${sc.kicker}</div>
+        <div style="font-size:84px;font-weight:900;color:#18181B;letter-spacing:2px;text-align:center;line-height:1.25;" id="bb-t">${sc.bigText}</div>
+        <div style="width:920px;height:20px;border-radius:999px;background:#E2E8F0;margin-top:42px;overflow:hidden;">
+          <div id="bb-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#2563EB,#60A5FA);border-radius:999px;"></div>
+        </div>
+        <div style="font-size:28px;color:#64748B;font-weight:700;margin-top:24px;" id="bb-s">${sc.subText}</div>
+      </div>`;
+  } else if (sc.type === "real_anchors") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker">真人实拍 → 三大视觉记忆锚点</div>
+        <div class="broll-h1">只抓最抢眼的 <span class="hl-bar">3 个符号</span>，一秒认出是你</div>
+        <div class="anchor-layout">
+          <div class="real-frame" id="ra-img">
+            <img src="${B}/ep01_refs/ryan_real_studio.jpg" />
+            <div class="anchor-box" id="ab-0" style="left:270px;top:90px;width:190px;height:130px;"><div class="anchor-tag-num">1</div></div>
+            <div class="anchor-box" id="ab-1" style="left:175px;top:310px;width:290px;height:175px;"><div class="anchor-tag-num">2</div></div>
+            <div class="anchor-box" id="ab-2" style="left:465px;top:335px;width:110px;height:150px;"><div class="anchor-tag-num">3</div></div>
+          </div>
+          <div class="anchor-list">
+            <div class="anchor-item" id="al-0"><div class="at">01 · 深棕蓬松炸毛短发</div><div class="ad">天然顶级剪影辨识度，缩到 50px 圆头像也能一眼认出</div></div>
+            <div class="anchor-item" id="al-1"><div class="at">02 · 深灰针织开衫 + 白 T</div><div class="ad">松弛极客轻老钱穿搭，既专业又不显幼稚</div></div>
+            <div class="anchor-item" id="al-2"><div class="at">03 · 桌面发光蓝灯电容麦</div><div class="ad">把真实书房标志道具直接画进插画，信任感拉满</div></div>
+          </div>
+        </div>
+      </div>`;
+  } else if (sc.type === "palette_extract") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker">全系列专属视觉色系</div>
+        <div class="broll-h1">从蓝光麦提取 <span class="hl-bar">反重力电光蓝</span>，彻底避开同质化</div>
+        <div style="display:flex;gap:34px;align-items:center;justify-content:center;width:100%;">
+          <div style="width:420px;height:420px;border-radius:26px;border:3px solid #27272A;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.14);position:relative;" id="pe-src">
+            <img src="${B}/ep01_refs/ryan_real_studio.jpg" style="width:260%;height:260%;object-fit:cover;transform:translate(-42%,-52%);"/>
+            <div style="position:absolute;left:50%;top:50%;width:66px;height:66px;transform:translate(-50%,-50%);border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 4px #2563EB,0 10px 24px rgba(37,99,235,0.5);"></div>
+          </div>
+          <div class="arrow-mid" id="pe-arr">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:22px;width:620px;">
+            <div id="sw-0" style="display:flex;align-items:center;gap:24px;background:#fff;padding:24px;border-radius:22px;border:3px solid #2563EB;box-shadow:0 16px 36px rgba(37,99,235,0.16);">
+              <div style="width:92px;height:92px;border-radius:18px;background:#2563EB;flex-shrink:0;"></div>
+              <div><div style="font-size:30px;font-weight:900;color:#2563EB;">#2563EB · 反重力电光蓝</div><div style="font-size:21px;color:#64748B;font-weight:600;margin-top:4px;">全局品牌主高亮色（徽章 / 声波 / 蓝麦 / 重点条）</div></div>
+            </div>
+            <div id="sw-1" style="display:flex;align-items:center;gap:24px;background:#fff;padding:24px;border-radius:22px;border:3px solid #CBD5E1;">
+              <div style="width:92px;height:92px;border-radius:18px;background:#F7F9FC;border:2px solid #CBD5E1;flex-shrink:0;background-image:radial-gradient(#94A3B8 1.5px,transparent 1.5px);background-size:14px 14px;"></div>
+              <div><div style="font-size:28px;font-weight:900;">#F7F9FC · 浅灰点阵白板</div><div style="font-size:21px;color:#64748B;font-weight:600;margin-top:4px;">与暖手绘插画无缝统一，彻底告别黑白闪屏</div></div>
+            </div>
+            <div id="sw-2" style="display:flex;align-items:center;gap:24px;background:#fff;padding:24px;border-radius:22px;border:3px solid #CBD5E1;">
+              <div style="width:92px;height:92px;border-radius:18px;background:#18181B;flex-shrink:0;"></div>
+              <div><div style="font-size:28px;font-weight:900;">#18181B · 极简炭黑</div><div style="font-size:21px;color:#64748B;font-weight:600;margin-top:4px;">克制排版、卡片细描边与零遮挡胶囊字幕</div></div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  } else if (sc.type === "six_styles_grid") {
+    const items = [
+      ["ep01_refs/style_A1_solid_dot_eyes.jpg", "A · 暖系手绘 Q 版", true],
+      ["ep01_refs/style_B_warm_expressive_eyes.jpg", "B · 日系暖彩铅", false],
+      ["ep01_refs/style_C_sleek_geek_illustration.jpg", "C · 现代潮酷插画", false],
+      ["ep01_refs/style_D_bold_vinyl_sticker.jpg", "D · 美式粗线贴纸", false],
+      ["ep01_refs/style_E_3d_matte_vinyl_toy.jpg", "E · 3D 哑光手办", false],
+      ["ep01_refs/style_F_editorial_ink_spotblue.jpg", "F · 黑白单点蓝", false],
+    ];
+    layer.innerHTML = `
+      <div class="broll-wrap" style="top:86px;bottom:128px;">
+        <div class="broll-kicker" style="margin-bottom:14px;">别急着定稿：6 大视觉流派横向实测</div>
+        <div class="six-grid">
+          ${items.map((it, i) => `
+            <div class="six-card ${it[2] ? 'picked' : ''}" id="sx-${i}">
+              <img src="${B}/${it[0]}"/>
+              <div class="six-label">${it[1]}</div>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  } else if (sc.type === "style_lock") {
+    if (sc.mode === "select_reason") {
+      const reasons = [
+        ["01 · 耐看亲和不疲劳", "温暖彩铅手绘自带松弛感，看半小时也不视觉疲劳"],
+        ["02 · 白板融合零割裂", "暖浅色调与浅灰点阵白板无缝统一，切镜清爽不刺眼"],
+        ["03 · 批量生成最稳当", "相比写实或立体模型更易控形，跨镜头不易抽崩变脸"],
+      ];
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">6 选 1 决胜标准 · 为什么锁定暖系手绘风</div>
+          <div class="broll-h1">综合三大硬指标，敲定 <span class="hl-bar">暖系手绘风</span></div>
+          <div style="display:flex;gap:38px;align-items:center;justify-content:center;width:100%;">
+            <div id="sl-pic" style="position:relative;width:752px;height:420px;border-radius:26px;border:5px solid #2563EB;overflow:hidden;background:#FFFDF8;box-shadow:0 24px 56px rgba(37,99,235,0.22);flex-shrink:0;">
+              <img src="${B}/ep01_refs/style_A1_solid_dot_eyes.jpg" style="width:100%;height:100%;object-fit:contain;display:block;"/>
+              <div style="position:absolute;right:18px;bottom:18px;background:#2563EB;color:#fff;padding:8px 20px;border-radius:12px;font-size:22px;font-weight:900;box-shadow:0 10px 24px rgba(37,99,235,0.42);">✓ 胜出方案：暖系手绘</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:20px;width:580px;">
+              ${reasons.map((r, i) => `
+                <div id="sl-r-${i}" style="background:#fff;padding:24px 28px;border-radius:22px;border:3px solid #E2E8F0;box-shadow:0 14px 32px rgba(15,23,42,0.07);">
+                  <div style="font-size:27px;font-weight:900;color:#2563EB;margin-bottom:6px;">${r[0]}</div>
+                  <div style="font-size:21px;color:#475569;font-weight:600;line-height:1.45;">${r[1]}</div>
+                </div>`).join("")}
+            </div>
+          </div>
+        </div>`;
+    } else if (sc.mode === "prompt_4mods") {
+      const mods = [
+        ["01", "暖系手绘质感", "锁死彩铅水彩笔触与纸纹，拒绝油腻 3D 或杂乱滤镜", "colored-pencil & watercolor, subtle paper grain"],
+        ["02", "真人三个锚点", "固定写入炸毛短发、灰开衫白 T 与发光蓝灯电容麦", "fluffy hair + charcoal cardigan + glowing blue mic"],
+        ["03", "统一深棕线宽", "全部使用均匀闭合的深棕描边，为透明抠底打牢基础", "consistent closed soft dark-brown ink outlines"],
+        ["04", "干净柔和底色", "强制纯白或极浅暖白背景，严禁多余文字与杂物边框", "clean pale off-white bg, NO text / NO border"],
+      ];
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">告别玄学盲抽 · 提示词工程模块化</div>
+          <div class="broll-h1">把提示词锁死成 <span class="hl-bar">四个固定模块</span></div>
+          <div style="display:grid;grid-template-columns:repeat(2,660px);grid-template-rows:repeat(2,216px);gap:24px;">
+            ${mods.map((m, i) => `
+              <div id="pm-${i}" style="background:#fff;border-radius:24px;border:3px solid #CBD5E1;padding:26px 30px;box-shadow:0 16px 36px rgba(15,23,42,0.08);display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+                    <span style="padding:5px 14px;border-radius:10px;background:#2563EB;color:#fff;font-family:Consolas,monospace;font-size:22px;font-weight:900;">${m[0]}</span>
+                    <span style="font-size:28px;font-weight:900;color:#18181B;">${m[1]}</span>
+                  </div>
+                  <div style="font-size:21px;color:#475569;font-weight:600;line-height:1.45;">${m[2]}</div>
+                </div>
+                <div style="font-family:Consolas,monospace;font-size:18px;font-weight:700;color:#2563EB;background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:10px;padding:8px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m[3]}</div>
+              </div>`).join("")}
+          </div>
+        </div>`;
+    } else {
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">最终定稿锁定 · RYAN A1</div>
+          <div class="broll-h1">极简轮廓 + <span class="hl-bar">高辨识度</span>，百镜批量稳如泰山</div>
+          <div style="display:flex;gap:38px;align-items:center;justify-content:center;width:100%;">
+            <div id="el-pic" style="width:752px;height:420px;border-radius:26px;border:5px solid #2563EB;overflow:hidden;background:#FFFDF8;box-shadow:0 24px 56px rgba(37,99,235,0.24);flex-shrink:0;">
+              <img src="${B}/ep01_refs/style_A1_solid_dot_eyes.jpg" style="width:100%;height:100%;object-fit:contain;display:block;"/>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:24px;width:540px;">
+              <div id="el-p0" style="background:#fff;padding:24px 28px;border-radius:22px;border:3px solid #2563EB;box-shadow:0 16px 36px rgba(37,99,235,0.12);">
+                <div style="font-size:27px;font-weight:900;color:#2563EB;margin-bottom:12px;">✓ 缩成小圆头像一眼认出</div>
+                <div style="display:flex;align-items:center;gap:18px;margin-bottom:10px;">
+                  <div style="width:86px;height:86px;border-radius:50%;border:3px solid #27272A;background:#FFFDF8;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;"><img src="${B}/pip_avatars/talk_open.png" style="width:80px;height:80px;object-fit:contain;"/></div>
+                  <div style="width:64px;height:64px;border-radius:50%;border:3px solid #27272A;background:#FFFDF8;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;"><img src="${B}/pip_avatars/talk_open.png" style="width:58px;height:58px;object-fit:contain;"/></div>
+                  <div style="width:48px;height:48px;border-radius:50%;border:2.5px solid #2563EB;background:#FFFDF8;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;"><img src="${B}/pip_avatars/talk_open.png" style="width:44px;height:44px;object-fit:contain;"/></div>
+                  <div style="font-size:19px;font-weight:800;color:#64748B;">96px → 50px<br/>轮廓零模糊</div>
+                </div>
+                <div style="font-size:20px;color:#475569;font-weight:600;line-height:1.4;">炸毛剪影 + 极简五官，手机竖屏小窗同样清晰抓眼</div>
+              </div>
+              <div id="el-p1" style="background:#fff;padding:26px 28px;border-radius:22px;border:3px solid #2563EB;box-shadow:0 16px 36px rgba(37,99,235,0.12);">
+                <div style="font-size:27px;font-weight:900;color:#2563EB;margin-bottom:8px;">✓ 工业级防崩五官</div>
+                <div style="font-size:21px;color:#475569;font-weight:600;line-height:1.45;">五官克制、线条闭合稳定，批量画 100 张分镜也绝不串脸崩坏</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+  } else if (sc.type === "image_focus_tags") {
+    layer.innerHTML = `
+      <div class="broll-wrap" style="top:82px;bottom:118px;">
+        <div class="broll-kicker" style="margin-bottom:14px;">${sc.kicker}</div>
+        <div style="position:relative;width:${sc.imgW || 1110}px;height:${sc.imgH || 620}px;border-radius:24px;border:3px solid #27272A;overflow:hidden;background:#FFFDF8;box-shadow:0 22px 50px rgba(15,23,42,0.12);" id="ift-card">
+          <img src="${B}/${sc.image}" style="width:100%;height:100%;object-fit:${sc.fit || 'contain'};display:block;background:#FFFDF8;" id="ift-img"/>
+          ${sc.scanBox ? `<div id="ift-scan" style="position:absolute;top:16px;bottom:16px;left:48px;width:205px;border:5px solid #2563EB;border-radius:18px;background:rgba(37,99,235,0.08);box-shadow:0 0 24px rgba(37,99,235,0.3);transition:left 0.25s,width 0.25s;"></div>` : ""}
+        </div>
+        ${sc.tags ? `
+          <div style="display:flex;gap:16px;margin-top:18px;justify-content:center;flex-wrap:wrap;" id="ift-tags">
+            ${sc.tags.map((tg, i) => `<div id="itg-${i}" style="padding:9px 22px;border-radius:14px;background:#fff;border:3px solid #CBD5E1;font-size:22px;font-weight:800;color:#334155;">${tg}</div>`).join("")}
+          </div>` : ""}
+      </div>`;
+  } else if (sc.type === "donut_stat") {
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker">降本提效的核心秘密</div>
+        <div class="broll-h1">一次做好 4 个组件，覆盖 <span class="hl-bar">70%+</span> 全片画面</div>
+        <div style="display:flex;gap:70px;align-items:center;justify-content:center;">
+          <svg width="380" height="380" viewBox="0 0 380 380">
+            <circle cx="190" cy="190" r="142" fill="none" stroke="#E2E8F0" stroke-width="34"/>
+            <circle id="dn-arc" cx="190" cy="190" r="142" fill="none" stroke="#2563EB" stroke-width="34" stroke-linecap="round"
+              stroke-dasharray="892" stroke-dashoffset="892" transform="rotate(-90 190 190)"/>
+            <text id="dn-num" x="190" y="198" text-anchor="middle" font-size="82" font-weight="900" fill="#2563EB">0%</text>
+            <text x="190" y="242" text-anchor="middle" font-size="24" font-weight="700" fill="#64748B">固定资产复用率</text>
+          </svg>
+          <div style="display:flex;flex-direction:column;gap:24px;width:580px;">
+            <div class="step-card active" style="max-width:none;padding:28px 32px;">
+              <div style="font-size:30px;font-weight:900;color:#2563EB;">70%+ 固定母版直接复用</div>
+              <div style="font-size:22px;color:#475569;font-weight:600;margin-top:8px;">三视图、左下角 6 表情头像、4 帧行走过场、代码白板组件</div>
+            </div>
+            <div class="step-card" style="max-width:none;padding:28px 32px;">
+              <div style="font-size:30px;font-weight:900;color:#334155;">仅需 ~30% 当期增量补图</div>
+              <div style="font-size:22px;color:#64748B;font-weight:600;margin-top:8px;">只画每期专属的痛点与隐喻插画，彻底告别逐帧爆肝</div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  } else if (sc.type === "lipsync_demo") {
+    const bars = Array.from({ length: 28 }, (_, i) => `<div id="lb-${i}" style="width:16px;border-radius:8px;background:#2563EB;height:20px;"></div>`).join("");
+    layer.innerHTML = `
+      <div class="broll-wrap">
+        <div class="broll-kicker">左下角圆头像会说话的底层原理</div>
+        <div class="broll-h1">张闭嘴 <span class="hl-bar">像素对齐</span> + 语音音量包络实时驱动</div>
+        <div style="display:flex;gap:56px;align-items:center;justify-content:center;">
+          <div style="position:relative;width:360px;height:360px;border-radius:50%;background:#FFFDF8;border:6px solid #2563EB;box-shadow:0 22px 50px rgba(37,99,235,0.2);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;">
+            <img id="ls-av" src="${B}/pip_avatars/talk_open.png" style="width:340px;height:340px;object-fit:contain;margin-bottom:-8px;"/>
+            <div style="position:absolute;inset:0;border-top:2px dashed rgba(37,99,235,0.45);top:46%;pointer-events:none;"></div>
+          </div>
+          <div style="width:740px;background:#fff;border-radius:26px;border:3px solid #CBD5E1;padding:34px 36px;box-shadow:0 18px 40px rgba(15,23,42,0.08);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+              <div style="font-size:26px;font-weight:900;">30fps 真实人声 RMS 能量波形</div>
+              <div id="ls-state" style="padding:8px 20px;border-radius:10px;background:#2563EB;color:#fff;font-weight:900;font-size:22px;">发声 → 张嘴</div>
+            </div>
+            <div style="position:relative;height:180px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 10px;">
+              ${bars}
+              <div style="position:absolute;left:0;right:0;bottom:48px;border-top:3px dashed #EF4444;">
+                <span style="position:absolute;right:6px;top:-30px;color:#EF4444;font-weight:800;font-size:18px;">触发阈值 RMS ≥ 0.13</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  } else if (sc.type === "matte_lab") {
+    if (sc.mode === "hole_warning") {
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker" style="background:#FEE2E2;color:#DC2626;border-color:#FCA5A5;">新手必踩坑 · 千万别直接按颜色去白</div>
+          <div class="broll-h1">粗暴抠白会把 <span class="hl-red">白 T 恤和白球鞋</span> 一起抠穿成洞</div>
+          <div style="display:flex;gap:56px;align-items:center;justify-content:center;">
+            <div class="checker" style="position:relative;width:440px;height:480px;border-radius:28px;border:4px solid #EF4444;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 20px 44px rgba(239,68,68,0.16);">
+              <img src="${B}/walk_cycle/walk_01.png" style="width:360px;height:440px;object-fit:contain;"/>
+              <div id="ml-hole" style="position:absolute;left:162px;top:228px;width:96px;height:86px;border-radius:18px;border:4px dashed #EF4444;" class="checker"></div>
+              <div id="ml-lens" style="position:absolute;left:130px;top:196px;width:160px;height:160px;border-radius:50%;border:7px solid #18181B;box-shadow:0 12px 28px rgba(0,0,0,0.28);pointer-events:none;"></div>
+            </div>
+            <div style="width:620px;display:flex;flex-direction:column;gap:24px;">
+              <div class="stat-card danger" style="width:100%;padding:32px;">
+                <div class="stat-tag">✕ 普通按色值阈值去白</div>
+                <div style="font-size:34px;font-weight:900;color:#DC2626;margin-bottom:10px;">误伤角色内部纯白区域</div>
+                <div style="font-size:23px;color:#64748B;font-weight:600;line-height:1.5;">背景是 #FFFFFF，白 T 恤和白球鞋也是 #FFFFFF，一刀切直接抠穿</div>
+              </div>
+              <div class="stat-card highlight" style="width:100%;padding:32px;">
+                <div class="stat-tag">下一步解法</div>
+                <div style="font-size:32px;font-weight:900;color:#2563EB;">改用边界洪泛漫水填充（Flood-Fill）</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      const codeLines = [
+        "def flood_remove_bg(img_rgb):",
+        "    # 只从图像 4 条外边界播种出发",
+        "    seed_four_edges(queue, is_white_bg)",
+        "    while queue:",
+        "        y, x = queue.popleft()",
+        "        # 一碰到角色闭合深棕描边，立刻刹车！",
+        "        if is_dark_outline(y, x): continue",
+        "        alpha[y, x] = 0   # 仅外部背景变透明",
+      ];
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">核心工程脚本 · extract_assets.py</div>
+          <div class="broll-h1">边界 <span class="hl-bar">洪泛抠底</span>：遇闭合描边立刻刹车</div>
+          <div style="display:flex;gap:46px;align-items:center;justify-content:center;">
+            <div class="code-win">
+              <div class="code-dots"><span></span><span></span><span></span></div>
+              ${codeLines.map((ln, i) => `<div class="code-line" id="cl-${i}">${ln}</div>`).join("")}
+            </div>
+            <div class="checker" style="position:relative;width:420px;height:460px;border-radius:26px;border:4px solid #2563EB;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 22px 50px rgba(37,99,235,0.20);">
+              <div id="fl-wave" style="position:absolute;inset:0;border:0px solid rgba(37,99,235,0.32);pointer-events:none;"></div>
+              <img src="${B}/walk_cycle/walk_03.png" style="width:340px;height:420px;object-fit:contain;position:relative;z-index:2;"/>
+              <div style="position:absolute;bottom:16px;background:#2563EB;color:#fff;padding:8px 20px;border-radius:10px;font-size:21px;font-weight:800;z-index:3;">✓ 白 T 恤 & 白鞋 100% 完好</div>
+            </div>
+          </div>
+        </div>`;
+    }
+  } else if (sc.type === "pipeline_tech") {
+    if (sc.mode === "ab_split") {
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">防枯燥 + 防 AI 跑偏的核心结构</div>
+          <div class="broll-h1">全片画面严分 <span class="hl-bar">A-roll + B-roll</span> 两类</div>
+          <div style="display:flex;gap:40px;justify-content:center;width:100%;">
+            <div id="ab-l" style="width:660px;background:#fff;border-radius:26px;border:3px solid #27272A;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.10);">
+              <div style="height:368px;background:#FFFDF8;overflow:hidden;display:flex;align-items:center;justify-content:center;"><img src="${B}/aroll/aroll_01_studio_welcome.jpg" style="width:100%;height:100%;object-fit:contain;display:block;"/></div>
+              <div style="padding:22px 28px;">
+                <div style="display:inline-block;padding:6px 16px;border-radius:8px;background:#18181B;color:#fff;font-size:20px;font-weight:800;">A-roll · 主画面（约 30%）</div>
+                <div style="font-size:23px;color:#475569;font-weight:700;margin-top:10px;">全幅剧情插画卡：负责开场钩子、痛点隐喻、情绪转折</div>
+              </div>
+            </div>
+            <div id="ab-r" style="width:660px;background:#fff;border-radius:26px;border:4px solid #2563EB;overflow:hidden;box-shadow:0 20px 48px rgba(37,99,235,0.18);">
+              <div style="height:368px;background:#F1F5F9;padding:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;"><img src="${B}/ep01_refs/demo_verify_contact_sheet.png" style="width:100%;height:100%;object-fit:contain;display:block;"/></div>
+              <div style="padding:22px 28px;">
+                <div style="display:inline-block;padding:6px 16px;border-radius:8px;background:#2563EB;color:#fff;font-size:20px;font-weight:800;">B-roll · 辅画面（约 70%）</div>
+                <div style="font-size:23px;color:#475569;font-weight:700;margin-top:10px;">浅灰白板代码动效 + 声波圆头像：高效输出硬核干货</div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    } else if (sc.mode === "voice_first") {
+      const bars = Array.from({ length: 42 }, (_, i) => `<div id="vf-b-${i}" style="width:18px;border-radius:6px;background:#2563EB;height:20px;"></div>`).join("");
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">工业化铁律 01 · 配音永远排第一</div>
+          <div class="broll-h1">先出 <span class="hl-bar">本人音色配音</span>，用语速锁定每一帧镜头</div>
+          <div style="width:1380px;background:#fff;border-radius:28px;border:3px solid #2563EB;padding:38px 44px;box-shadow:0 22px 50px rgba(37,99,235,0.14);">
+            <div style="display:flex;justify-content:space-between;margin-bottom:24px;font-family:Consolas,monospace;font-size:24px;font-weight:700;color:#2563EB;">
+              <span>ENGINE: local IndexTTS 1.5 Ryan LoRA</span>
+              <span>SYNC: 0.1s 时间轴 + 30fps RMS 包络</span>
+            </div>
+            <div style="height:170px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:28px;">${bars}</div>
+            <div style="display:flex;gap:18px;">
+              <div style="flex:1;background:#EFF6FF;border:2px solid #2563EB;border-radius:14px;padding:16px 20px;font-weight:800;font-size:22px;">00:00.25 - 00:03.20 · S001</div>
+              <div style="flex:1;background:#EFF6FF;border:2px solid #2563EB;border-radius:14px;padding:16px 20px;font-weight:800;font-size:22px;">00:03.35 - 00:07.90 · S002</div>
+              <div style="flex:1;background:#EFF6FF;border:2px solid #2563EB;border-radius:14px;padding:16px 20px;font-weight:800;font-size:22px;">00:08.10 - 00:12.40 · S003</div>
+            </div>
+          </div>
+        </div>`;
+    } else if (sc.mode === "visual_table") {
+      const rows = [
+        ["S001", "00:00-00:05", "B-roll 案例墙", "高流量 AI 博主不露脸靠虚拟小人拉满质感", "talk"],
+        ["S002", "00:05-00:09", "A-roll 欢迎卡", "你看到的这个炸毛小人就是我定制的专属 IP", "全幅无头像"],
+        ["S008", "00:28-00:32", "章节行走过场", "第一步，把真人特征提炼成三个强记忆锚点", "4帧行走"],
+        ["S026", "01:48-01:55", "B-roll 代码动画", "边界洪泛抠底，碰到闭合深棕描边立刻刹车", "thinking"],
+        ["S033", "02:26-02:33", "B-roll 自动化台", "无头浏览器按 30fps 截屏，管道直推合成", "excited"],
+      ];
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">工业化铁律 02 · 先出《全片视觉编排表》</div>
+          <div class="broll-h1">一行严格对应 <span class="hl-bar">一个镜头编号</span>，策划与渲染彻底解耦</div>
+          <div class="plan-table-wrap">
+            <div class="plan-row head"><div>镜头</div><div>时间码</div><div>画面类型</div><div>口播内容映射</div><div>头像/状态</div></div>
+            ${rows.map((r, i) => `<div class="plan-row" id="pr-${i}"><div style="font-family:Consolas;font-weight:900;color:#2563EB;">${r[0]}</div><div style="font-family:Consolas;font-size:19px;">${r[1]}</div><div>${r[2]}</div><div>${r[3]}</div><div style="color:#2563EB;font-weight:800;">${r[4]}</div></div>`).join("")}
+          </div>
+        </div>`;
+    } else if (sc.mode === "auto_console") {
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">工业化铁律 03 · 本地代码自动渲染管线</div>
+          <div class="broll-h1">弹簧动效 + <span class="hl-bar">Playwright 30fps</span> 直推合成 1080P</div>
+          <div style="display:flex;gap:42px;align-items:center;justify-content:center;width:100%;">
+            <div style="width:940px;background:#0F172A;border-radius:26px;padding:34px 38px;color:#E2E8F0;box-shadow:0 24px 56px rgba(15,23,42,0.24);border:3px solid #2563EB;">
+              <div style="display:flex;justify-content:space-between;font-family:Consolas;font-size:22px;color:#60A5FA;margin-bottom:22px;">
+                <span>RYAN-ENGINE v3.0 · 4-WORKER PARALLEL</span>
+                <span id="ac-pct">0%</span>
+              </div>
+              <div style="font-family:Consolas;font-size:21px;line-height:1.8;color:#CBD5E1;">
+                <div>[1] window.render(t)  →  弹簧公式 1 - exp(-6.2t)·cos(9.5t)</div>
+                <div>[2] Playwright 4进程  →  1920×1080 @ 30fps 无头逐帧截图</div>
+                <div>[3] FFmpeg image2pipe →  H.264 CRF18 + AAC 192k 实时封装</div>
+              </div>
+              <div style="height:22px;background:#1E293B;border-radius:999px;margin-top:26px;overflow:hidden;">
+                <div id="ac-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#2563EB,#38BDF8);border-radius:999px;"></div>
+              </div>
+              <div style="margin-top:18px;font-family:Consolas;font-size:20px;color:#34D399;" id="ac-out">→ Rendering ryan_ep01_full_1080p.mp4 ...</div>
+            </div>
+            <div class="gift-char" style="width:320px;height:320px;">
+              <img src="${B}/pip_avatars/excited.png" style="width:300px;height:300px;"/>
+            </div>
+          </div>
+        </div>`;
+    } else if (sc.mode === "sfx_pulse") {
+      const bars = Array.from({ length: 36 }, (_, i) => `<div id="sp-b-${i}" style="width:20px;border-radius:8px;background:#93C5FD;height:24px;"></div>`).join("");
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">Python · NumPy 零版权合成</div>
+          <div class="broll-h1">垫乐与 <span class="hl-bar">毫秒级卡点音效</span>，全部由代码精准生成</div>
+          <div style="width:1360px;background:#fff;border-radius:28px;border:3px solid #CBD5E1;padding:38px 42px;box-shadow:0 20px 46px rgba(15,23,42,0.08);">
+            <div style="height:175px;display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px;">${bars}</div>
+            <div style="display:flex;gap:24px;justify-content:center;">
+              <div id="sf-0" style="padding:14px 28px;border-radius:14px;background:#EFF6FF;border:2px solid #2563EB;font-weight:900;font-size:24px;color:#2563EB;">Pop · 卡片弹簧弹出</div>
+              <div id="sf-1" style="padding:14px 28px;border-radius:14px;background:#EFF6FF;border:2px solid #2563EB;font-weight:900;font-size:24px;color:#2563EB;">Whoosh · 丝滑转场划过</div>
+              <div id="sf-2" style="padding:14px 28px;border-radius:14px;background:#EFF6FF;border:2px solid #2563EB;font-weight:900;font-size:24px;color:#2563EB;">Chime · 方块踢飞与达成</div>
+            </div>
+          </div>
+        </div>`;
+    } else if (sc.mode === "qa_score") {
+      const metrics = [
+        ["文字绝不压脸", 96],
+        ["手机端字号清晰度", 94],
+        ["弹簧动效与对嘴自然度", 95],
+        ["卡片构图无边界溢出", 98],
+        ["音画与音效卡拍精度", 96],
+      ];
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">出全片前必过 · 抽帧 5 维质检体系</div>
+          <div class="broll-h1">先看 <span class="hl-bar">六宫格质检墙</span>，每项 8 分以上再出全片</div>
+          <div style="display:flex;gap:38px;align-items:center;justify-content:center;width:100%;">
+            <div style="width:820px;height:336px;border-radius:22px;border:3px solid #27272A;overflow:hidden;background:#F8FAFC;padding:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 20px 44px rgba(15,23,42,0.14);flex-shrink:0;">
+              <img src="${B}/ep01_refs/demo_verify_contact_sheet.png" style="width:100%;height:100%;object-fit:contain;display:block;"/>
+            </div>
+            <div style="width:540px;background:#fff;border-radius:24px;border:3px solid #CBD5E1;padding:28px 30px;display:flex;flex-direction:column;gap:18px;">
+              ${metrics.map((m, i) => `
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-size:22px;font-weight:800;margin-bottom:8px;">
+                    <span>${m[0]}</span><span style="color:#2563EB;">${(m[1]/10).toFixed(1)} / 10</span>
+                  </div>
+                  <div style="height:14px;background:#E2E8F0;border-radius:999px;overflow:hidden;">
+                    <div id="qm-${i}" data-pct="${m[1]}" style="width:0%;height:100%;background:#2563EB;border-radius:999px;"></div>
+                  </div>
+                </div>`).join("")}
+            </div>
+          </div>
+        </div>`;
+    } else if (sc.mode === "hybrid_dual") {
+      layer.innerHTML = `
+        <div class="broll-wrap">
+          <div class="broll-kicker">最适合创作者的弹性打法</div>
+          <div class="broll-h1"><span class="hl-bar">虚拟 IP</span> 负责高频输出 ⇄ <span class="hl-bar">真人口播</span> 负责信任背书</div>
+          <div style="display:flex;gap:36px;align-items:center;justify-content:center;">
+            <div id="hd-l" style="width:620px;background:#fff;border-radius:26px;border:4px solid #2563EB;overflow:hidden;box-shadow:0 20px 44px rgba(37,99,235,0.16);">
+              <img src="${B}/aroll/aroll_01_studio_welcome.jpg" style="width:100%;height:346px;object-fit:contain;background:#FFFDF8;display:block;"/>
+              <div style="padding:20px 26px;font-size:24px;font-weight:900;color:#2563EB;">平时不想架机器 → 全片纯虚拟 IP 丝滑日更</div>
+            </div>
+            <div class="arrow-mid" style="font-size:36px;font-weight:900;">⇄</div>
+            <div id="hd-r" style="width:620px;background:#fff;border-radius:26px;border:3px solid #27272A;overflow:hidden;box-shadow:0 20px 44px rgba(15,23,42,0.12);">
+              <img src="${B}/ep01_refs/ryan_real_studio.jpg" style="width:100%;height:346px;object-fit:contain;background:#0F172A;display:block;"/>
+              <div style="padding:20px 26px;font-size:24px;font-weight:900;color:#18181B;">核心观点 / 商业背书 → 随时切回真人口播</div>
+            </div>
+          </div>
+        </div>`;
+    }
+  }
+}
+
+window.render = function(t) {
+  if (!STORYBOARD) return;
+  const scenes = STORYBOARD.scenes;
+  let sc = scenes[scenes.length - 1];
+  for (let i = 0; i < scenes.length; i++) {
+    if (t >= scenes[i].start && t < scenes[i].end) { sc = scenes[i]; break; }
+  }
+
+  const lt = Math.max(0, t - sc.start);
+  const dur = Math.max(0.001, sc.end - sc.start);
+  const prog = clamp01(lt / dur);
+
+  if (CURRENT_SCENE_ID !== sc.id) {
+    CURRENT_SCENE_ID = sc.id;
+    mountSceneDom(sc);
+  }
+
+  document.getElementById("code-text").textContent = `${STORYBOARD.prefix} · ${sc.id}`;
+  const subPill = document.getElementById("subtitle-pill");
+  let activeSub = sc.subtitle;
+  let subAge = lt;
+  if (sc.sub_cues && sc.sub_cues.length) {
+    let picked = sc.sub_cues[sc.sub_cues.length - 1];
+    for (let k = 0; k < sc.sub_cues.length; k++) {
+      if (t >= sc.sub_cues[k].start && t < sc.sub_cues[k].end) { picked = sc.sub_cues[k]; break; }
+    }
+    activeSub = picked.text;
+    subAge = Math.max(0, t - picked.start);
+  }
+  subPill.textContent = activeSub;
+  const subE = easeOutCubic(subAge / 0.14);
+  subPill.style.opacity = subE;
+  subPill.style.transform = `translateY(${(1 - subE) * 10}px)`;
+
+  if (sc.type === "showcase_wall") {
+    for (let i = 0; i < 6; i++) {
+      const el = document.getElementById(`wt-${i}`);
+      const e = spring(clamp01((lt - i * 0.08) / 0.45));
+      el.style.opacity = clamp01((lt - i * 0.06) / 0.18);
+      el.style.transform = `translateY(${(1 - e) * 40}px) scale(${0.92 + 0.08 * e})`;
+    }
+    const wg = document.getElementById("wall-grid");
+    const blurAmt = easeOutCubic((lt - 0.85) / 0.45) * 4.5;
+    wg.style.filter = `blur(${blurAmt.toFixed(2)}px)`;
+    wg.style.opacity = (1 - easeOutCubic((lt - 0.85) / 0.45) * 0.35).toFixed(2);
+    const bd = document.getElementById("wall-badge");
+    const be = spring(clamp01((lt - 0.90) / 0.55));
+    bd.style.opacity = clamp01((lt - 0.88) / 0.18);
+    bd.style.transform = `translate(-50%, -50%) scale(${0.75 + 0.25 * be})`;
+  } else if (sc.type === "aroll_card") {
+    const card = document.getElementById("aroll-card");
+    const cE = spring(clamp01(lt / 0.42));
+    const breath = 1.0 + prog * 0.012;
+    card.style.transform = `scale(${((0.95 + 0.05 * cE) * breath).toFixed(4)})`;
+    card.style.opacity = clamp01(lt / 0.15);
+    const ov = document.getElementById("aroll-overlay");
+    if (ov) {
+      const te = spring(clamp01((lt - 0.22) / 0.50));
+      ov.style.opacity = clamp01((lt - 0.18) / 0.16);
+      ov.style.transform = `translate(-50%, ${(1 - te) * 30}px) scale(${0.86 + 0.14 * te})`;
+    }
+    const qa = document.getElementById("qa-bubble");
+    if (qa) {
+      const qe = spring(clamp01((lt - 0.25) / 0.48));
+      qa.style.opacity = clamp01((lt - 0.20) / 0.16);
+      qa.style.transform = `translateX(-50%) scale(${0.82 + 0.18 * qe})`;
+    }
+    if (sc.outroHearts) {
+      const he = spring(clamp01((lt - 0.35) / 0.55));
+      const se = spring(clamp01((lt - 0.50) / 0.55));
+      const hBob = Math.sin(t * 5) * 8;
+      document.getElementById("ic-heart").setAttribute("transform", `translate(220, ${(280 + hBob).toFixed(1)}) scale(${(he).toFixed(3)})`);
+      document.getElementById("ic-star").setAttribute("transform", `translate(1320, ${(260 - hBob).toFixed(1)}) scale(${(se).toFixed(3)})`);
+    }
+  } else if (sc.type === "chapter_walk") {
+    const ch = document.getElementById("ch-header");
+    const ce = spring(clamp01((lt - 0.08) / 0.50));
+    ch.style.opacity = clamp01(lt / 0.20);
+    ch.style.transform = `translateX(${(1 - ce) * -70}px)`;
+    const sp = document.getElementById("walk-sprite");
+    const wf = (Math.floor(lt * 8.5) % 4) + 1;
+    const wSrc = `${STORYBOARD.assetsBase}/walk_cycle/walk_0${wf}.png`;
+    if (sp.getAttribute("data-src") !== wSrc) { sp.src = wSrc; sp.setAttribute("data-src", wSrc); }
+    sp.style.left = `${(930 + easeOutCubic(prog) * 380).toFixed(1)}px`;
+    sp.style.top = `${(305 + Math.abs(Math.sin(lt * 8.5 * Math.PI / 2)) * -12).toFixed(1)}px`;
+    sp.style.zIndex = "12";
+    const cube = document.getElementById("cube-prop");
+    cube.style.zIndex = "18";
+    const hitT = Math.min(1.05, dur * 0.42);
+    if (lt < hitT) {
+      cube.style.left = "1365px";
+      cube.style.top = `${(590 + Math.sin(lt * 5.0) * 6).toFixed(1)}px`;
+      cube.style.transform = `rotate(${(Math.sin(lt * 3) * 6).toFixed(1)}deg)`;
+    } else {
+      const ft = clamp01((lt - hitT) / 1.10);
+      const lift = easeOutCubic(ft);
+      cube.style.left = `${(1365 + lift * 290).toFixed(1)}px`;
+      cube.style.top = `${(590 - lift * 310 - Math.sin(ft * Math.PI) * 80).toFixed(1)}px`;
+      cube.style.transform = `rotate(${(lift * 220).toFixed(1)}deg) scale(${(1.0 + Math.sin(ft * Math.PI) * 0.22).toFixed(3)})`;
+    }
+  } else if (sc.type === "compare_jump") {
+    const le = spring(clamp01((lt - 0.16) / 0.48));
+    const ae = spring(clamp01((lt - 0.72) / 0.42));
+    const re = spring(clamp01((lt - 0.96) / 0.50));
+    const cl = document.getElementById("cj-l"), ar = document.getElementById("cj-a"), cr = document.getElementById("cj-r");
+    cl.style.opacity = clamp01((lt - 0.14) / 0.18); cl.style.transform = `translateY(${(1 - le) * 40}px)`;
+    ar.style.opacity = clamp01((lt - 0.68) / 0.18); ar.style.transform = `scale(${0.4 + 0.6 * ae})`;
+    cr.style.opacity = clamp01((lt - 0.92) / 0.18); cr.style.transform = `translateY(${(1 - re) * 44}px) scale(${0.92 + 0.08 * re})`;
+    if (sc.rollTenX) {
+      const np = easeOutCubic((lt - 1.05) / 0.85);
+      document.getElementById("cj-rv").textContent = `${Math.max(1, Math.round(1 + np * 9))}x 提速`;
+    }
+  } else if (sc.type === "cards_grid") {
+    sc.cards.forEach((_, i) => {
+      const el = document.getElementById(`cg-c-${i}`);
+      const d = 0.15 + i * 0.45;
+      const e = spring(clamp01((lt - d) / 0.48));
+      el.style.opacity = clamp01((lt - d + 0.04) / 0.18);
+      el.style.transform = `translateY(${(1 - e) * 42}px)`;
+      if (lt >= d + 0.18) el.classList.add("active"); else el.classList.remove("active");
+    });
+    if (sc.arcLabel) {
+      const arcStart = 0.2 + sc.cards.length * 0.45;
+      const ap = easeOutCubic((lt - arcStart) / 0.75);
+      document.getElementById("cg-arc").setAttribute("stroke-dashoffset", (1080 * (1 - ap)).toFixed(1));
+      const de = spring(clamp01((lt - arcStart - 0.55) / 0.42));
+      document.getElementById("cg-done").setAttribute("opacity", clamp01((lt - arcStart - 0.52) / 0.16).toFixed(2));
+      document.getElementById("cg-done").setAttribute("transform", `translate(0, ${((1 - de) * 14).toFixed(1)})`);
+    }
+  } else if (sc.type === "opensource_pack") {
+    const be = spring(clamp01((lt - 0.10) / 0.48));
+    document.getElementById("gf-box").style.transform = `translateY(${(1 - be) * 38}px)`;
+    const ce = spring(clamp01((lt - 0.25) / 0.52));
+    document.getElementById("gf-char").style.transform = `scale(${0.78 + 0.22 * ce})`;
+    sc.items.forEach((_, i) => {
+      const el = document.getElementById(`gi-${i}`);
+      const d = 0.30 + i * 0.42;
+      el.style.opacity = clamp01((lt - d) / 0.18);
+      if (lt >= d + 0.12) el.classList.add("on"); else el.classList.remove("on");
+    });
+  } else if (sc.type === "boost_banner") {
+    const e = spring(clamp01((lt - 0.10) / 0.52));
+    document.getElementById("bb-t").style.transform = `scale(${0.82 + 0.18 * e})`;
+    document.getElementById("bb-t").style.opacity = clamp01(lt / 0.18);
+    document.getElementById("bb-bar").style.width = `${(easeOutCubic(lt / Math.max(0.8, dur * 0.68)) * 100).toFixed(1)}%`;
+    document.getElementById("bb-s").style.opacity = clamp01((lt - 0.35) / 0.25);
+  } else if (sc.type === "real_anchors") {
+    [0, 1, 2].forEach((i) => {
+      const d = 0.35 + i * 0.95;
+      const e = spring(clamp01((lt - d) / 0.45));
+      const bx = document.getElementById(`ab-${i}`), li = document.getElementById(`al-${i}`);
+      bx.style.opacity = clamp01((lt - d) / 0.18);
+      bx.style.transform = `scale(${0.85 + 0.15 * e})`;
+      li.style.opacity = clamp01((lt - d + 0.1) / 0.20);
+      if (lt >= d) li.classList.add("on"); else li.classList.remove("on");
+    });
+  } else if (sc.type === "palette_extract") {
+    const ae = spring(clamp01((lt - 0.35) / 0.45));
+    document.getElementById("pe-arr").style.transform = `scale(${0.5 + 0.5 * ae})`;
+    [0, 1, 2].forEach((i) => {
+      const d = 0.45 + i * 0.55;
+      const e = spring(clamp01((lt - d) / 0.45));
+      const el = document.getElementById(`sw-${i}`);
+      el.style.opacity = clamp01((lt - d) / 0.18);
+      el.style.transform = `translateX(${(1 - e) * 44}px)`;
+    });
+  } else if (sc.type === "six_styles_grid") {
+    for (let i = 0; i < 6; i++) {
+      const d = 0.08 + i * 0.25;
+      const e = spring(clamp01((lt - d) / 0.42));
+      const el = document.getElementById(`sx-${i}`);
+      el.style.opacity = clamp01((lt - d) / 0.16);
+      el.style.transform = `scale(${0.86 + 0.14 * e})`;
+    }
+  } else if (sc.type === "style_lock") {
+    if (sc.mode === "select_reason") {
+      const pe = spring(clamp01((lt - 0.10) / 0.48));
+      document.getElementById("sl-pic").style.transform = `scale(${0.92 + 0.08 * pe})`;
+      [0, 1, 2].forEach((i) => {
+        const d = 0.28 + i * 0.52;
+        const e = spring(clamp01((lt - d) / 0.45));
+        const el = document.getElementById(`sl-r-${i}`);
+        el.style.opacity = clamp01((lt - d) / 0.18);
+        el.style.transform = `translateX(${(1 - e) * 42}px)`;
+        if (lt >= d + 0.12) { el.style.borderColor = "#2563EB"; el.style.background = "#F8FBFF"; }
+      });
+    } else if (sc.mode === "prompt_4mods") {
+      [0, 1, 2, 3].forEach((i) => {
+        const d = 0.18 + i * 0.55;
+        const e = spring(clamp01((lt - d) / 0.46));
+        const el = document.getElementById(`pm-${i}`);
+        el.style.opacity = clamp01((lt - d) / 0.18);
+        el.style.transform = `translateY(${(1 - e) * 38}px)`;
+        if (lt >= d + 0.14) { el.style.borderColor = "#2563EB"; el.style.boxShadow = "0 20px 44px rgba(37,99,235,0.16)"; }
+      });
+    } else {
+      const pe = spring(clamp01((lt - 0.12) / 0.48));
+      document.getElementById("el-pic").style.transform = `scale(${0.92 + 0.08 * pe})`;
+      [0, 1].forEach((i) => {
+        const d = 0.50 + i * 0.65;
+        const e = spring(clamp01((lt - d) / 0.45));
+        const el = document.getElementById(`el-p${i}`);
+        el.style.opacity = clamp01((lt - d) / 0.18);
+        el.style.transform = `translateX(${(1 - e) * 40}px)`;
+      });
+    }
+  } else if (sc.type === "image_focus_tags") {
+    const ce = spring(clamp01((lt - 0.08) / 0.45));
+    document.getElementById("ift-card").style.transform = `scale(${0.94 + 0.06 * ce})`;
+    if (sc.scanBox) {
+      const stepIdx = Math.min(3, Math.floor(prog * 4));
+      const boxes = [
+        [44, 208],
+        [256, 208],
+        [460, 208],
+        [668, 412],
+      ];
+      const scanEl = document.getElementById("ift-scan");
+      scanEl.style.left = `${boxes[stepIdx][0]}px`;
+      scanEl.style.width = `${boxes[stepIdx][1]}px`;
+    }
+    if (sc.tags) {
+      sc.tags.forEach((_, i) => {
+        const el = document.getElementById(`itg-${i}`);
+        const d = 0.22 + i * ((dur * 0.65) / sc.tags.length);
+        if (lt >= d) { el.style.borderColor = "#2563EB"; el.style.background = "#EFF6FF"; el.style.color = "#2563EB"; }
+      });
+    }
+  } else if (sc.type === "donut_stat") {
+    const p = easeOutCubic(lt / 1.45);
+    const pct = Math.round(p * 72);
+    document.getElementById("dn-arc").setAttribute("stroke-dashoffset", (892 * (1 - p * 0.72)).toFixed(1));
+    document.getElementById("dn-num").textContent = `${pct}%+`;
+  } else if (sc.type === "lipsync_demo") {
+    const rms = getRms(t);
+    const open = rms >= 0.13;
+    const av = document.getElementById("ls-av");
+    const target = `${STORYBOARD.assetsBase}/pip_avatars/${open ? 'talk_open.png' : 'talk_closed.png'}`;
+    if (av.getAttribute("data-src") !== target) { av.src = target; av.setAttribute("data-src", target); }
+    const st = document.getElementById("ls-state");
+    st.textContent = open ? "发声 → 张嘴" : "换气 → 闭嘴";
+    st.style.background = open ? "#2563EB" : "#64748B";
+    for (let i = 0; i < 28; i++) {
+      const sample = getRms(Math.max(0, t - (27 - i) * 0.04));
+      const h = Math.max(12, Math.min(165, Math.round(sample * 170)));
+      const b = document.getElementById(`lb-${i}`);
+      b.style.height = `${h}px`;
+      b.style.background = sample >= 0.13 ? "#2563EB" : "#CBD5E1";
+    }
+  } else if (sc.type === "matte_lab") {
+    if (sc.mode === "hole_warning") {
+      const p = easeOutCubic(lt / 1.6);
+      document.getElementById("ml-lens").style.transform = `translate(${(Math.sin(t * 2.5) * 14).toFixed(1)}px, ${(Math.cos(t * 2.2) * 10).toFixed(1)}px)`;
+      document.getElementById("ml-hole").style.opacity = clamp01((lt - 0.55) / 0.35);
+    } else {
+      const activeLine = Math.min(7, Math.floor(prog * 8));
+      for (let i = 0; i < 8; i++) {
+        const el = document.getElementById(`cl-${i}`);
+        if (i === activeLine) el.classList.add("hl"); else el.classList.remove("hl");
+      }
+      const bw = Math.round(easeOutCubic(lt / 1.4) * 56);
+      document.getElementById("fl-wave").style.borderWidth = `${bw}px`;
+    }
+  } else if (sc.type === "pipeline_tech") {
+    if (sc.mode === "ab_split") {
+      const le = spring(clamp01((lt - 0.15) / 0.45)), re = spring(clamp01((lt - 0.55) / 0.45));
+      document.getElementById("ab-l").style.transform = `translateY(${(1 - le) * 40}px)`;
+      document.getElementById("ab-r").style.transform = `translateY(${(1 - re) * 40}px)`;
+      document.getElementById("ab-r").style.opacity = clamp01((lt - 0.50) / 0.18);
+    } else if (sc.mode === "voice_first") {
+      for (let i = 0; i < 42; i++) {
+        const val = 0.25 + 0.75 * Math.abs(Math.sin(t * 7.5 + i * 0.42)) * (0.4 + 0.6 * getRms(t));
+        document.getElementById(`vf-b-${i}`).style.height = `${Math.round(val * 145)}px`;
+      }
+    } else if (sc.mode === "visual_table") {
+      const act = Math.min(4, Math.floor(prog * 5));
+      for (let i = 0; i < 5; i++) {
+        const el = document.getElementById(`pr-${i}`);
+        if (i === act) el.classList.add("active"); else el.classList.remove("active");
+      }
+    } else if (sc.mode === "auto_console") {
+      const p = easeOutCubic(lt / Math.max(1.2, dur * 0.82));
+      const pct = Math.round(p * 100);
+      document.getElementById("ac-pct").textContent = `${pct}%`;
+      document.getElementById("ac-bar").style.width = `${pct}%`;
+      if (pct >= 98) document.getElementById("ac-out").textContent = "✓ DONE: ryan_ep01_full_1080p.mp4 (1080P 30fps)";
+    } else if (sc.mode === "sfx_pulse") {
+      for (let i = 0; i < 36; i++) {
+        const pulse = Math.abs(Math.sin(t * 9.0 + i * 0.55));
+        const h = Math.round(20 + pulse * 140);
+        const b = document.getElementById(`sp-b-${i}`);
+        b.style.height = `${h}px`;
+        b.style.background = (pulse > 0.72) ? "#2563EB" : "#93C5FD";
+      }
+      const act = Math.floor(lt * 1.4) % 3;
+      [0, 1, 2].forEach((i) => {
+        const el = document.getElementById(`sf-${i}`);
+        el.style.background = (i === act) ? "#2563EB" : "#EFF6FF";
+        el.style.color = (i === act) ? "#FFFFFF" : "#2563EB";
+      });
+    } else if (sc.mode === "qa_score") {
+      for (let i = 0; i < 5; i++) {
+        const el = document.getElementById(`qm-${i}`);
+        const target = parseFloat(el.getAttribute("data-pct"));
+        const p = easeOutCubic((lt - 0.15 - i * 0.18) / 0.65);
+        el.style.width = `${(target * p).toFixed(1)}%`;
+      }
+    } else if (sc.mode === "hybrid_dual") {
+      const le = spring(clamp01((lt - 0.15) / 0.45)), re = spring(clamp01((lt - 0.55) / 0.45));
+      document.getElementById("hd-l").style.transform = `translateY(${(1 - le) * 38}px)`;
+      document.getElementById("hd-r").style.transform = `translateY(${(1 - re) * 38}px)`;
+      document.getElementById("hd-r").style.opacity = clamp01((lt - 0.50) / 0.18);
+    }
+  }
+
+  updatePip(sc, lt, t);
+};
+</script>
+</body>
+</html>
