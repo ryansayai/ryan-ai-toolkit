@@ -2,6 +2,7 @@
 
 > **Author / 出品**：Ryan（全平台同名：**Ryan的硅基补全计划** — 抖音 / 微信公众号 / 视频号 / 小红书）  
 > **WeChat / 微信交流与合作**：`ryansayai`（加好友请备注 `666` 或 `GitHub`）  
+> **Feishu Online Doc / 飞书云文档实时同步版**：👉 [**点击在线阅读完整飞书手册**](https://tcn3iq6zlpv5.feishu.cn/wiki/ITgNw3VaDihMnokk6OEcNblXndh)  
 > **Companion Skills Repo / 原创 Skill 仓库**：👉 [**ryansayai/ryan-skills**](https://github.com/ryansayai/ryan-skills)（支持 `npx skills add ryansayai/ryan-skills` 一行安装）
 
 All practical playbooks, copy-paste prompts, benchmarks, and motion templates featured in Ryan's videos — organized with clean English URLs and full Chinese content. Click any link below to read online, or click **Code → Download ZIP** to grab the entire toolkit.
@@ -69,6 +70,7 @@ All practical playbooks, copy-paste prompts, benchmarks, and motion templates fe
 | :--- | :--- |
 | **微信个人号（交流 / 领更新 / 合作）** | `ryansayai` |
 | **抖音 / 微信公众号 / 视频号 / 小红书** | 全平台同名：**`Ryan的硅基补全计划`** |
+| **飞书云文档（免登录实时同步版）** | [点击直达飞书在线文档](https://tcn3iq6zlpv5.feishu.cn/wiki/ITgNw3VaDihMnokk6OEcNblXndh) |
 | **GitHub** | `@ryansayai` |
 
 ---
