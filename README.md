@@ -2,7 +2,7 @@
 
 > **Author / 出品**：Ryan（全平台同名：**Ryan的硅基补全计划** — 抖音 / 微信公众号 / 视频号 / 小红书）  
 > **WeChat / 微信交流与合作**：`ryansayai`（加好友请备注 `666` 或 `GitHub`）  
-> **Companion Skills Repo / 原创 Skill 仓库**：👉 [**ryanfish1/ryan-skills**](https://github.com/ryanfish1/ryan-skills)（支持 `npx skills add ryanfish1/ryan-skills` 一行安装）
+> **Companion Skills Repo / 原创 Skill 仓库**：👉 [**ryansayai/ryan-skills**](https://github.com/ryansayai/ryan-skills)（支持 `npx skills add ryansayai/ryan-skills` 一行安装）
 
 All practical playbooks, copy-paste prompts, benchmarks, and motion templates featured in Ryan's videos — organized with clean English URLs and full Chinese content. Click any link below to read online, or click **Code → Download ZIP** to grab the entire toolkit.
 
@@ -19,7 +19,7 @@ All practical playbooks, copy-paste prompts, benchmarks, and motion templates fe
   3. [反重力自动优化防改乱 + 省 99% 额度 3 套提示词](./guides/20261210_antigravity_auto_optimize_and_save_99pct_quota.md)
 - **虚拟 IP 全自动出片 & 口播动效包装**：  
   - 虚拟 IP 流水线：[EP01 开源资料包](./guides/20261205_ep01_virtual_ip_automation_open_source_pack.md) + [EP01 白板动效模板](./templates/20261205_ep01_whiteboard_motion_template.html)  
-  - 原创 Skill 仓库：👉 [ryanfish1/ryan-skills](https://github.com/ryanfish1/ryan-skills)
+  - 原创 Skill 仓库：👉 [ryansayai/ryan-skills](https://github.com/ryansayai/ryan-skills)
 - **Google AI Pro 隐藏权益 & 16 个高星开源 Skill**：  
   1. [Google AI Pro 8 项隐藏权益回本清单](./guides/20261203_google_ai_pro_hidden_benefits_checklist.md)  
   2. [220 万星！16 个实测封神开源 AI Skill 清单](./guides/20261203_top_16_open_source_ai_skills_guide.md)
@@ -59,7 +59,7 @@ All practical playbooks, copy-paste prompts, benchmarks, and motion templates fe
 | [20261129_koubo-canvas.skill](./packages/20261129_koubo-canvas.skill) | 横屏 1920×1080 无限画布风口播动效技能包 |
 | [20261129_koubo-canvas-template.zip](./packages/20261129_koubo-canvas-template.zip) | 画布风动效完整工程渲染代码模板 |
 
-> 💡 推荐前往独立 Skill 仓库 👉 [**ryanfish1/ryan-skills**](https://github.com/ryanfish1/ryan-skills) 直接一行命令安装（含 `koubo-pixel` 像素大富翁与 `heijin-cover` 黑金封面生成器）。
+> 💡 推荐前往独立 Skill 仓库 👉 [**ryansayai/ryan-skills**](https://github.com/ryansayai/ryan-skills) 直接一行命令安装（含 `koubo-pixel` 像素大富翁与 `heijin-cover` 黑金封面生成器）。
 
 ---
 
@@ -69,7 +69,7 @@ All practical playbooks, copy-paste prompts, benchmarks, and motion templates fe
 | :--- | :--- |
 | **微信个人号（交流 / 领更新 / 合作）** | `ryansayai` |
 | **抖音 / 微信公众号 / 视频号 / 小红书** | 全平台同名：**`Ryan的硅基补全计划`** |
-| **GitHub** | `@ryanfish1` |
+| **GitHub** | `@ryansayai` |
 
 ---
 
