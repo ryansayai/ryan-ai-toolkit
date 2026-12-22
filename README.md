@@ -2,7 +2,7 @@
 
 > **Author / 出品**：Ryan（全平台同名：**Ryan的硅基补全计划** — 抖音 / 微信公众号 / 视频号 / 小红书）  
 > **Official Website / 个人交互官网**：👉 [**https://ryansayai.github.io**](https://ryansayai.github.io)（含典藏 PDF 直下、3D 互动体验与 16 篇手册检索）  
-> **WeChat / 微信交流与合作**：`ryansayai`（加好友请备注 `666` 或 `GitHub`）  
+> **WeChat / 微信交流与合作**：`ryansayai`（加好友请备注「进群」或 `GitHub`）  
 > **Feishu Online Doc / 飞书云文档实时同步版**：👉 [**点击在线阅读完整飞书手册**](https://tcn3iq6zlpv5.feishu.cn/wiki/ITgNw3VaDihMnokk6OEcNblXndh)  
 > **Companion Skills Repo / 原创 Skill 仓库**：👉 [**ryansayai/ryan-skills**](https://github.com/ryansayai/ryan-skills)（支持 `npx skills add ryansayai/ryan-skills` 一行安装）
 
