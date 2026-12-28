@@ -81,3 +81,10 @@ npx skills add pbakaus/impeccable
 
 - **按项目隔离安装**：写代码的仓库装架构类，做自媒体的文件夹装 `humanizer` / `last30days-skill` / `diagram-design`，整理笔记的库装 `obsidian-skills`。
 - **防止上下文冗余与触发打架**：全局目录堆满几十个用不着的 Skill 描述，既浪费开局上下文，又容易让 Agent 路由混乱；保持每个项目只放 3–5 个精准 Skill，智商永远在线。
+
+---
+
+**资料全部免费**，最新版都在飞书：https://tcn3iq6zlpv5.feishu.cn/wiki/ITgNw3VaDihMnokk6OEcNblXndh ｜ 交互官网：https://ryansayai.github.io
+
+- **AI 自媒体交流群**：前 100 人 **39 元**（交个朋友），之后 **99 元**（付一次管一年，7 天内觉得没用全额退）。口播、不露脸 IP、动效、选题、稿子，卡住了在群里问我，发视频/稿子进来告诉你先改哪里。加微信 `ryansayai`，备注 **「进群」**。
+- **一对一咨询 / 自媒体带做**：群友 **299 元/小时**，非群友 **499 元/小时**。专门弄你的账号（看视频、改稿子、做动效、搭不露脸 IP，先把问题发我，帮不上不收钱）。加微信 `ryansayai`，备注 **「咨询」**。
